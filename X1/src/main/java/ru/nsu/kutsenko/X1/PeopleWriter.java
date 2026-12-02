@@ -51,12 +51,16 @@ public class PeopleWriter {
 
         if (person.spouseRef != null) {
             writeValue(writer, "spouse", person.spouseRef, 4);
+        } else if (person.noSpouse) {
+            writeStatus(writer, "spouse", "none");
         }
 
         if (!person.parentRefs.isEmpty()) {
             writeContainerStart(writer, "parents", 4);
             for (String ref : person.parentRefs) writeValue(writer, "parent", ref, 6);
             writeContainerEnd(writer, 4);
+        } else if (person.parentsUnknown) {
+            writeStatus(writer, "parents", "unknown");
         }
 
         if (!person.siblingRefs.isEmpty()) {
@@ -82,6 +86,14 @@ public class PeopleWriter {
 
         writer.writeCharacters("  ");
         writer.writeEndElement();
+        writer.writeCharacters("\n");
+    }
+
+    private static void writeStatus(XMLStreamWriter writer, String name, String status)
+        throws XMLStreamException {
+        writer.writeCharacters("    ");
+        writer.writeEmptyElement(name);
+        writer.writeAttribute("status", status);
         writer.writeCharacters("\n");
     }
 

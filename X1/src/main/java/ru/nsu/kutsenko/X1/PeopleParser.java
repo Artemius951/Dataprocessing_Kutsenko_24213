@@ -13,6 +13,7 @@ public class PeopleParser {
         List<Person> raw = new ArrayList<>();
         Person current = null;
         String textTag = null;
+        boolean textHasValueAttribute = false;
         StringBuilder text = new StringBuilder();
 
         try (InputStream input = new FileInputStream(path)) {
@@ -50,6 +51,9 @@ public class PeopleParser {
 
                         if (isTextElement(name)) {
                             textTag = name;
+                            textHasValueAttribute = reader.getAttributeValue(null, "value") != null
+                                || reader.getAttributeValue(null, "id") != null
+                                || reader.getAttributeValue(null, "status") != null;
                             text.setLength(0);
                         }
                     } else if (event == XMLStreamConstants.CHARACTERS
@@ -61,7 +65,9 @@ public class PeopleParser {
                         String name = reader.getLocalName();
 
                         if (current != null && name.equals(textTag)) {
-                            readText(current, textTag, text.toString());
+                            if (!textHasValueAttribute || !text.toString().isBlank()) {
+                                readText(current, textTag, text.toString());
+                            }
                             textTag = null;
                             text.setLength(0);
                         }
@@ -122,7 +128,15 @@ public class PeopleParser {
                 if (value != null) addParent(person, value);
                 else if (id != null) addParent(person, id);
             }
+            case "parents" -> {
+                if ("unknown".equals(reader.getAttributeValue(null, "status"))) {
+                    person.parentsUnknown = true;
+                }
+            }
             case "spouse", "spouce", "wife", "husband" -> {
+                if ("none".equals(reader.getAttributeValue(null, "status"))) {
+                    person.noSpouse = true;
+                }
                 if (value != null) addSpouse(person, value);
                 else if (id != null) addSpouse(person, id);
                 inferSpouseGender(person, element);
@@ -178,7 +192,12 @@ public class PeopleParser {
 
     private static void readText(Person person, String tag, String rawText) {
         String value = clean(rawText);
-        if (value.isEmpty()) return;
+        if (value.isEmpty()) {
+            if (Set.of("spouse", "spouce", "wife", "husband").contains(tag)) {
+                addSpouse(person, value);
+            }
+            return;
+        }
 
         switch (tag) {
             case "first", "firstname" -> {
@@ -211,11 +230,13 @@ public class PeopleParser {
 
     private static void addParent(Person person, String value) {
         String ref = clean(value);
+        if ("UNKNOWN".equalsIgnoreCase(ref)) person.parentsUnknown = true;
         if (!isUnknown(ref)) person.parentRefs.add(ref);
     }
 
     private static void addSpouse(Person person, String value) {
         String ref = clean(value);
+        if (ref.isEmpty() || "NONE".equalsIgnoreCase(ref)) person.noSpouse = true;
         if (!isUnknown(ref) && person.spouseRef == null) {
             person.spouseRef = ref;
         }
@@ -369,6 +390,13 @@ public class PeopleParser {
     ) {
         if (fragment.gender != null && candidate.gender != null
             && !fragment.gender.equals(candidate.gender)) return false;
+
+        if (fragment.noSpouse && candidate.spouseRef != null
+            || candidate.noSpouse && fragment.spouseRef != null) return false;
+        // In this dataset UNKNOWN denotes no recorded parents. Keep this
+        // explicit marker separate from a fragment that simply omits parents.
+        if (fragment.parentsUnknown && !candidate.parentRefs.isEmpty()
+            || candidate.parentsUnknown && !fragment.parentRefs.isEmpty()) return false;
 
         String spouse = referenceId(fragment.spouseRef, byId, byName);
         String candidateSpouse = referenceId(candidate.spouseRef, byId, byName);
@@ -552,6 +580,8 @@ public class PeopleParser {
     }
 
     private static void mergeInto(Person target, Person source) {
+        target.noSpouse |= source.noSpouse;
+        target.parentsUnknown |= source.parentsUnknown;
         if (target.firstName == null) {
             target.firstName = source.firstName;
         } else if (source.firstName != null
@@ -893,6 +923,13 @@ public class PeopleParser {
         for (Person person : people) {
             String label = person.id != null ? person.id : person.fullName();
             if (label.isBlank()) label = "(без ID и имени)";
+
+            if (person.noSpouse && person.spouseRef != null) {
+                System.err.printf("Conflicting spouse absence for %s%n", label);
+            }
+            if (person.parentsUnknown && !person.parentRefs.isEmpty()) {
+                System.err.printf("Conflicting unknown parents for %s%n", label);
+            }
 
             int actualChildren = person.childRefs.size();
             int actualSiblings = person.siblingRefs.size();

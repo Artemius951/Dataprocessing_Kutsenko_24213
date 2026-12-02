@@ -116,6 +116,79 @@ class PeopleParserTest {
     }
 
     @Test
+    void explicitNoSpouseDistinguishesNamesakes() throws Exception {
+        for (String marker : List.of("<spouce/>", "<spouce value=\"NONE\"/>",
+            "<spouce>NONE</spouce>", "<spouce value=\"\"/>")) {
+            ParseResult result = parse("""
+                <person id="A" name="Sam Lee"><spouce value="S"/></person>
+                <person id="B" name="Sam Lee"/>
+                <person id="S" name="Pat Ray"/>
+                <person name="Sam Lee">%s<children-number value="0"/></person>
+                """.formatted(marker));
+            assertTrue(result.getUnresolved().isEmpty());
+            assertTrue(person(result, "B").noSpouse);
+            assertFalse(person(result, "A").noSpouse);
+            assertEquals(java.util.Set.of(0), person(result, "B").childrenNumberClaims);
+        }
+    }
+
+    @Test
+    void unknownParentsMarkerDistinguishesNamesakes() throws Exception {
+        for (String marker : List.of("<parent value=\"UNKNOWN\"/>", "<parent>UNKNOWN</parent>")) {
+            ParseResult result = parse("""
+                <person id="A" name="Sam Lee"><parent value="P"/></person>
+                <person id="B" name="Sam Lee"/>
+                <person id="P" name="Pat Lee"/>
+                <person name="Sam Lee">%s<gender>F</gender></person>
+                """.formatted(marker));
+            assertTrue(result.getUnresolved().isEmpty());
+            assertTrue(person(result, "B").parentsUnknown);
+            assertEquals("female", person(result, "B").gender);
+            assertNull(person(result, "A").gender);
+        }
+    }
+
+    @Test
+    void missingRelationsAndUnknownSpouseDoNotProveAbsence() throws Exception {
+        for (String fragment : List.of("", "<spouce value=\"UNKNOWN\"/>")) {
+            ParseResult result = parse("""
+                <person id="A" name="Sam Lee"><spouce value="S"/><parent value="P"/></person>
+                <person id="B" name="Sam Lee"><spouce value="NONE"/><parent value="UNKNOWN"/></person>
+                <person id="S" name="Pat Ray"/>
+                <person id="P" name="Pat Lee"/>
+                <person name="Sam Lee">%s</person>
+                """.formatted(fragment));
+            assertEquals(1, result.getUnresolved().size());
+            assertFalse(result.getUnresolved().get(0).noSpouse);
+            assertFalse(result.getUnresolved().get(0).parentsUnknown);
+        }
+    }
+
+    @Test
+    void textualSpouseDoesNotCreateAnAbsenceMarker() throws Exception {
+        ParseResult result = parse("""
+            <person id="A" name="Sam Lee"><spouce>S</spouce></person>
+            <person id="S" name="Pat Ray"/>
+            """);
+        assertEquals("S", person(result, "A").spouseRef);
+        assertFalse(person(result, "A").noSpouse);
+    }
+
+    @Test
+    void preservesAbsenceMarkersWhenReadingWrittenXml() throws Exception {
+        ParseResult original = parse("""
+            <person id="A" name="Sam Lee"><spouce/><parent value="UNKNOWN"/></person>
+            """);
+        Path output = directory.resolve("markers.xml");
+        PeopleWriter.write(original.getPeople(), output.toString());
+        ParseResult reread = PeopleParser.parse(output.toString());
+        assertTrue(person(reread, "A").noSpouse);
+        assertTrue(person(reread, "A").parentsUnknown);
+        assertNull(person(reread, "A").spouseRef);
+        assertTrue(person(reread, "A").parentRefs.isEmpty());
+    }
+
+    @Test
     void preservesRelationshipsWhenReadingWrittenXml() throws Exception {
         ParseResult original = parse("""
             <person id="A" name="Alex Lee"><siblings val="B"/><children><son id="C"/></children></person>
