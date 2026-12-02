@@ -66934,7 +66934,7 @@
     <spouse value="P389788"/>
     <parents>
       <parent value="P380315"/>
-      <parent value="Tanika Belstad"/>
+      <parent value="P384591"/>
     </parents>
     <siblings>
       <sister value="P389753"/>
@@ -234036,7 +234036,7 @@
     </siblings>
     <children>
       <child value="P389752"/>
-      <child value="Tanika Belstad"/>
+      <child value="P389754"/>
       <child value="P389753"/>
     </children>
     <children-number value="3"/>
@@ -351297,6 +351297,7 @@
     <firstname>Kaylene</firstname>
     <surname>Startz</surname>
     <gender>female</gender>
+    <spouse value="P411821"/>
     <parents>
       <parent value="P398827"/>
       <parent value="P400130"/>
@@ -351304,6 +351305,8 @@
     <siblings>
       <brother value="P406659"/>
     </siblings>
+    <children-number value="0"/>
+    <siblings-number value="1"/>
   </person>
   <person id="P400054">
     <firstname>Veola</firstname>
@@ -368453,7 +368456,7 @@
     <gender>female</gender>
     <spouse value="P404551"/>
     <siblings>
-      <sibling value="P411821"/>
+      <brother value="P411821"/>
     </siblings>
     <children-number value="0"/>
     <siblings-number value="1"/>
@@ -416198,6 +416201,7 @@
       <brother value="P385166"/>
     </siblings>
     <children-number value="0"/>
+    <siblings-number value="3"/>
   </person>
   <person id="P395892">
     <firstname>Santos</firstname>
@@ -467903,6 +467907,7 @@
     <siblings>
       <brother value="P387808"/>
     </siblings>
+    <siblings-number value="1"/>
   </person>
   <person id="P405079">
     <firstname>Francesco</firstname>
@@ -486413,6 +486418,8 @@
   <person id="P411821">
     <firstname>Kaylene</firstname>
     <surname>Startz</surname>
+    <gender>male</gender>
+    <spouse value="P406658"/>
     <siblings>
       <sister value="P411820"/>
     </siblings>

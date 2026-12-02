@@ -124,6 +124,8 @@ public class PeopleParser {
             }
             case "spouse", "spouce", "wife", "husband" -> {
                 if (value != null) addSpouse(person, value);
+                else if (id != null) addSpouse(person, id);
+                inferSpouseGender(person, element);
             }
             case "siblings" -> {
                 String refs = reader.getAttributeValue(null, "val");
@@ -133,14 +135,13 @@ public class PeopleParser {
                     }
                 }
             }
-            case "brother" -> {
-                if (id != null) addSibling(person, id, "brother");
-            }
-            case "sister" -> {
-                if (id != null) addSibling(person, id, "sister");
+            case "brother", "sister", "sibling" -> {
+                if (value != null) addSibling(person, value, element);
+                else if (id != null) addSibling(person, id, element);
             }
             case "son", "daughter", "child" -> {
-                if (id != null) addChild(person, id);
+                if (value != null) addChild(person, value);
+                else if (id != null) addChild(person, id);
             }
             case "children-number" -> {
                 if (value != null) {
@@ -197,8 +198,10 @@ public class PeopleParser {
                 }
             }
             case "parent", "father", "mother" -> addParent(person, value);
-            case "spouse", "spouce", "wife", "husband" ->
+            case "spouse", "spouce", "wife", "husband" -> {
                 addSpouse(person, value);
+                inferSpouseGender(person, tag);
+            }
             case "brother" -> addSibling(person, value, "brother");
             case "sister" -> addSibling(person, value, "sister");
             case "sibling" -> addSibling(person, value, "sibling");
@@ -215,6 +218,13 @@ public class PeopleParser {
         String ref = clean(value);
         if (!isUnknown(ref) && person.spouseRef == null) {
             person.spouseRef = ref;
+        }
+    }
+
+    private static void inferSpouseGender(Person person, String tag) {
+        if (person.gender == null && person.spouseRef != null) {
+            if ("wife".equals(tag)) person.gender = "male";
+            else if ("husband".equals(tag)) person.gender = "female";
         }
     }
 
@@ -293,62 +303,109 @@ public class PeopleParser {
         }
 
         List<Person> identifiedPeople = new ArrayList<>(byId.values());
-
-
         normalizeRelationships(identifiedPeople);
 
-        Map<String, List<Person>> idsByName = buildNameIndex(identifiedPeople);
-        List<Assignment> assignments = new ArrayList<>();
-        List<Person> unresolved = new ArrayList<>();
-
-        for (Person fragment : withoutId) {
-            List<Person> candidates = idsByName.getOrDefault(
-                fragment.nameKey(), List.of());
-
-            if (candidates.size() == 1) {
-                assignments.add(new Assignment(fragment, candidates.get(0)));
-                continue;
+        // A newly attached fragment can identify another fragment on the next
+        // pass. Apply each batch together so XML order does not affect matching.
+        List<Person> pending = withoutId;
+        while (!pending.isEmpty()) {
+            Map<String, List<Person>> idsByName = buildNameIndex(identifiedPeople);
+            List<Assignment> assignments = new ArrayList<>();
+            List<Person> unresolved = new ArrayList<>();
+            for (Person fragment : pending) {
+                List<Person> candidates = idsByName.getOrDefault(
+                    fragment.nameKey(), List.of());
+                Person match = candidates.size() == 1 ? candidates.get(0)
+                    : matchByEvidence(fragment, candidates, byId, idsByName);
+                if (match == null) unresolved.add(fragment);
+                else assignments.add(new Assignment(fragment, match));
             }
-
-            if (candidates.size() < 2) {
-                unresolved.add(fragment);
-                continue;
+            pending = unresolved;
+            if (assignments.isEmpty()) break;
+            for (Assignment assignment : assignments) {
+                mergeInto(assignment.person(), assignment.fragment());
             }
-
-            Person best = null;
-            int bestScore = 0;
-            boolean tied = false;
-
-            for (Person candidate : candidates) {
-                int score = relationshipScore(
-                    fragment, candidate, byId, idsByName);
-
-                if (score > bestScore) {
-                    best = candidate;
-                    bestScore = score;
-                    tied = false;
-                } else if (score > 0 && score == bestScore) {
-                    tied = true;
-                }
-            }
-
-            if (best != null && bestScore >= 8 && !tied) {
-                assignments.add(new Assignment(fragment, best));
-            } else {
-                unresolved.add(fragment);
-                System.err.printf(
-                    "Unresolved '%s': no unique relationship match "
-                        + "(best score=%d)%n",
-                    fragment.fullName(), bestScore
-                );
-            }
+            normalizeRelationships(identifiedPeople);
         }
 
-        for (Assignment assignment : assignments) {
-            mergeInto(assignment.person(), assignment.fragment());
+        for (Person fragment : pending) {
+            System.err.printf("Unresolved '%s': insufficient evidence to choose an ID%n",
+                fragment.fullName());
         }
+        return new ParseResult(identifiedPeople, pending);
+    }
 
-        return new ParseResult(new ArrayList<>(byId.values()), unresolved);
+    private static Person matchByEvidence(
+        Person fragment, List<Person> candidates, Map<String, Person> byId,
+        Map<String, List<Person>> byName
+    ) {
+        List<Person> compatible = new ArrayList<>();
+        for (Person candidate : candidates) {
+            if (isCompatible(fragment, candidate, byId, byName)) {
+                compatible.add(candidate);
+            }
+        }
+        if (compatible.size() == 1) return compatible.get(0);
+
+        Person best = null;
+        int bestScore = 0;
+        boolean tied = false;
+        for (Person candidate : compatible) {
+            int score = relationshipScore(fragment, candidate, byId, byName);
+            if (score > bestScore) {
+                best = candidate;
+                bestScore = score;
+                tied = false;
+            } else if (score > 0 && score == bestScore) {
+                tied = true;
+            }
+        }
+        return bestScore >= 8 && !tied ? best : null;
+    }
+
+    private static boolean isCompatible(
+        Person fragment, Person candidate, Map<String, Person> byId,
+        Map<String, List<Person>> byName
+    ) {
+        if (fragment.gender != null && candidate.gender != null
+            && !fragment.gender.equals(candidate.gender)) return false;
+
+        String spouse = referenceId(fragment.spouseRef, byId, byName);
+        String candidateSpouse = referenceId(candidate.spouseRef, byId, byName);
+        if (spouse != null && (spouse.equals(candidate.id)
+            || candidateSpouse != null && !spouse.equals(candidateSpouse))) return false;
+
+        if (!countsCompatible(fragment.childrenNumberClaims, candidate.childrenNumberClaims,
+            candidate.childRefs.size())
+            || !countsCompatible(fragment.siblingsNumberClaims, candidate.siblingsNumberClaims,
+            candidate.siblingRefs.size())) return false;
+
+        for (String ref : fragment.parentRefs) {
+            String id = referenceId(ref, byId, byName);
+            if (candidate.id.equals(id)
+                || containsResolved(candidate.childRefs, id, byId, byName)
+                || containsResolved(candidate.siblingRefs.keySet(), id, byId, byName)) return false;
+        }
+        for (String ref : fragment.childRefs) {
+            String id = referenceId(ref, byId, byName);
+            if (candidate.id.equals(id)
+                || containsResolved(candidate.parentRefs, id, byId, byName)) return false;
+        }
+        for (String ref : fragment.siblingRefs.keySet()) {
+            String id = referenceId(ref, byId, byName);
+            if (candidate.id.equals(id)
+                || containsResolved(candidate.parentRefs, id, byId, byName)
+                || containsResolved(candidate.childRefs, id, byId, byName)) return false;
+        }
+        return true;
+    }
+
+    private static boolean countsCompatible(Set<Integer> claims, Set<Integer> known, int found) {
+        // A partial list is only a lower bound. An empty list does not prove zero.
+        for (int count : claims) {
+            if (found > count || !known.isEmpty() && !known.contains(count)) return false;
+        }
+        return true;
     }
 
     private static Map<String, List<Person>> buildNameIndex(
@@ -471,6 +528,7 @@ public class PeopleParser {
         Map<String, Person> byId,
         Map<String, List<Person>> idsByName
     ) {
+        if (expectedId == null) return false;
         for (String ref : refs) {
             if (expectedId.equals(referenceId(ref, byId, idsByName))) {
                 return true;
@@ -589,7 +647,12 @@ public class PeopleParser {
                     entry.getKey(), person, RelationType.SIBLING,
                     snapshot, byId, byName
                 );
-                addSibling(siblings, ref, entry.getValue());
+                Person sibling = byId.get(ref);
+                String kind = entry.getValue();
+                if ("sibling".equals(kind) && sibling != null) {
+                    kind = siblingKindFor(sibling.gender);
+                }
+                addSibling(siblings, ref, kind);
             }
 
             Set<String> children = new LinkedHashSet<>();
@@ -656,7 +719,9 @@ public class PeopleParser {
         }
 
         List<Person> candidates = byName.getOrDefault(
-            Person.normalizeName(ref), List.of());
+            Person.normalizeName(ref), List.of()).stream()
+            .filter(candidate -> !Objects.equals(candidate.id, source.id))
+            .toList();
 
         if (candidates.size() == 1) {
             return candidates.get(0).id;

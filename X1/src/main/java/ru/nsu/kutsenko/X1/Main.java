@@ -1,6 +1,7 @@
 package ru.nsu.kutsenko.X1;
 
 import java.util.List;
+import java.nio.file.Path;
 
 public class Main {
     public static void main(String[] args) throws Exception {
@@ -18,7 +19,11 @@ public class Main {
         System.out.println("Unresolved: " + unresolved.size() + " fragments");
 
         PeopleWriter.write(people, output);
-        PeopleWriter.writeUnresolved(unresolved, "people_clean_unresolved.xml");
+        Path outputPath = Path.of(output);
+        String outputName = outputPath.getFileName().toString().replaceFirst("\\.xml$", "");
+        Path unresolvedPath = outputPath.resolveSibling(outputName + "_unresolved.xml");
+        PeopleWriter.writeUnresolved(unresolved, unresolvedPath.toString());
         System.out.println("Written to " + output);
+        System.out.println("Unresolved fragments written to " + unresolvedPath);
     }
 }
