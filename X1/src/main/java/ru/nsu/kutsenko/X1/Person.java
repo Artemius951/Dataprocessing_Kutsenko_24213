@@ -9,6 +9,8 @@ public class Person {
     public String gender;
 
     public String spouseRef;
+    public boolean noSpouse;
+    public boolean parentsUnknown;
     public Set<String> parentRefs = new LinkedHashSet<>();
     public Map<String, String> siblingRefs = new LinkedHashMap<>();
     public Set<String> childRefs = new LinkedHashSet<>();

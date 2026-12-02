@@ -1,79 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<unresolved-fragments count="23">
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <children-number value="1"/>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <siblings-number value="2"/>
-  </person>
-  <person>
-    <firstname>Kaylene</firstname>
-    <surname>Startz</surname>
-    <gender>male</gender>
-    <spouse value="P406658"/>
-  </person>
+<unresolved-fragments count="3">
   <person>
     <firstname>Janeen</firstname>
     <surname>Robbinson</surname>
     <children-number value="0"/>
   </person>
   <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <parents>
-      <parent value="P380949"/>
-    </parents>
-    <siblings-number value="1"/>
-  </person>
-  <person>
-    <firstname>Kaylene</firstname>
-    <surname>Startz</surname>
-    <spouse value="P411821"/>
-    <children-number value="0"/>
-    <siblings-number value="1"/>
-  </person>
-  <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <siblings-number value="1"/>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <gender>male</gender>
-    <siblings>
-      <sibling value="P385166"/>
-    </siblings>
-  </person>
-  <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <parents>
-      <parent value="P382642"/>
-      <parent value="P380949"/>
-    </parents>
-  </person>
-  <person>
-    <firstname>Kaylene</firstname>
-    <surname>Startz</surname>
-  </person>
-  <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <parents>
-      <parent value="P382642"/>
-    </parents>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <siblings-number value="3"/>
-  </person>
-  <person>
     <firstname>Kaylene</firstname>
     <surname>Startz</surname>
     <siblings-number value="1"/>
@@ -81,56 +13,5 @@
   <person>
     <firstname>Tonya</firstname>
     <surname>Loschiavo</surname>
-    <gender>male</gender>
-    <siblings-number value="3"/>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <siblings>
-      <sibling value="P385166"/>
-    </siblings>
-  </person>
-  <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <gender>female</gender>
-    <parents>
-      <parent value="P382642"/>
-    </parents>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-  </person>
-  <person>
-    <firstname>Kaylene</firstname>
-    <surname>Startz</surname>
-  </person>
-  <person>
-    <firstname>Kaylene</firstname>
-    <surname>Startz</surname>
-    <spouse value="P406658"/>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-  </person>
-  <person>
-    <firstname>Tonya</firstname>
-    <surname>Loschiavo</surname>
-    <children-number value="1"/>
-  </person>
-  <person>
-    <firstname>Janeen</firstname>
-    <surname>Robbinson</surname>
-    <parents>
-      <parent value="P380949"/>
-      <parent value="P382642"/>
-    </parents>
   </person>
 </unresolved-fragments>
