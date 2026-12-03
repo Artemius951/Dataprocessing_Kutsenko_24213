@@ -325,9 +325,7 @@ public class PeopleParser {
 
         List<Person> identifiedPeople = new ArrayList<>(byId.values());
         normalizeRelationships(identifiedPeople);
-
-        // A newly attached fragment can identify another fragment on the next
-        // pass. Apply each batch together so XML order does not affect matching.
+
         List<Person> pending = withoutId;
         while (!pending.isEmpty()) {
             Map<String, List<Person>> idsByName = buildNameIndex(identifiedPeople);
@@ -393,8 +391,6 @@ public class PeopleParser {
 
         if (fragment.noSpouse && candidate.spouseRef != null
             || candidate.noSpouse && fragment.spouseRef != null) return false;
-        // In this dataset UNKNOWN denotes no recorded parents. Keep this
-        // explicit marker separate from a fragment that simply omits parents.
         if (fragment.parentsUnknown && !candidate.parentRefs.isEmpty()
             || candidate.parentsUnknown && !fragment.parentRefs.isEmpty()) return false;
 
@@ -428,8 +424,7 @@ public class PeopleParser {
         return true;
     }
 
-    private static boolean countsCompatible(Set<Integer> claims, Set<Integer> known, int found) {
-        // A partial list is only a lower bound. An empty list does not prove zero.
+    private static boolean countsCompatible(Set<Integer> claims, Set<Integer> known, int found) {
         for (int count : claims) {
             if (found > count || !known.isEmpty() && !known.contains(count)) return false;
         }
